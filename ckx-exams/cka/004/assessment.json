@@ -1,0 +1,468 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "q01-config",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `q01-config`:\n\n1. Create ConfigMap `app-config` with `APP_MODE=production` and `LOG_LEVEL=debug`.\n2. Create Secret `db-creds` with `DB_USER=admin` and `DB_PASS=s3cretP@ss`.\n3. Create Pod `app` (`busybox:1.36`, command `sleep 3600`) that loads **both** via `envFrom` and mounts `app-config` as a volume at `/etc/config`.",
+      "concepts": [
+        "configmap",
+        "secret",
+        "envfrom",
+        "volumes"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "ConfigMap app-config and Secret db-creds created",
+          "verificationScriptFile": "q1_s1_validate_cm_secret.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Pod app receives all keys via envFrom",
+          "verificationScriptFile": "q1_s2_validate_env.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "ConfigMap app-config mounted at /etc/config",
+          "verificationScriptFile": "q1_s3_validate_mount.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "q02-init-sidecar",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `q02-init-sidecar`, create a Pod named `logger` with an `emptyDir` volume `log-vol` mounted at `/var/log/app`:\n\n1. Add a **native sidecar** in `spec.initContainers` named `log-agent` (`busybox:1.36`, `restartPolicy: Always`) running `tail -F /var/log/app/app.log`.\n2. Add a main container named `app` (`busybox:1.36`) appending `'app running'` to `/var/log/app/app.log` every 2 seconds.",
+      "concepts": [
+        "workloads",
+        "init-containers",
+        "native-sidecar",
+        "emptydir"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Native sidecar log-agent configured with restartPolicy Always",
+          "verificationScriptFile": "q2_s1_validate_native_sidecar.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Pod logger Running and log-agent streams app running",
+          "verificationScriptFile": "q2_s2_validate_logs.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "q03-rollout",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `q03-rollout`:\n\n1. Create Deployment `webapp` with `3` replicas, image `nginx:1.26-alpine`, and `RollingUpdate` strategy `maxSurge: 1`, `maxUnavailable: 0`.\n2. Update the image to `nginx:1.27-alpine` and wait for rollout completion.\n3. Roll back `webapp` to revision `1` (`nginx:1.26-alpine`) and verify all `3` replicas are Ready.",
+      "concepts": [
+        "deployments",
+        "rollout",
+        "rollback"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Deployment strategy maxSurge=1 maxUnavailable=0 with 3 replicas",
+          "verificationScriptFile": "q3_s1_validate_strategy.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Rollout history exists and image rolled back to nginx:1.26-alpine",
+          "verificationScriptFile": "q3_s2_validate_rollback.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "namespace": "q04-statefulset",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `q04-statefulset`:\n\n1. Create a Headless Service named `mysql` (`clusterIP: None`, port `3306`, selector `app: mysql`).\n2. Create a StatefulSet named `mysql` (`serviceName: mysql`, `2` replicas, image `busybox:1.36`, command `sleep 3600`, `containerPort: 3306`) with `volumeClaimTemplates` named `data` requesting `100Mi` `ReadWriteOnce` using `storageClassName: q04-sts-sc` mounted at `/data`.",
+      "concepts": [
+        "statefulset",
+        "headless-service",
+        "pvc"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Headless Service mysql configured on port 3306",
+          "verificationScriptFile": "q4_s1_validate_headless.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "StatefulSet mysql has 2 ready replicas and 2 Bound PVCs",
+          "verificationScriptFile": "q4_s2_validate_sts.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "namespace": "q05-jobs",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `q05-jobs`:\n\n1. Create a Job named `cleanup-job` using `busybox:1.36` running `echo \"Cleanup complete\"` with `completions: 2`, `parallelism: 1`, and `backoffLimit: 3`. Wait for it to finish.\n2. Create a CronJob named `hourly-backup` with schedule `0 * * * *`, `successfulJobsHistoryLimit: 3`, using `busybox:1.36` running `echo backup`.",
+      "concepts": [
+        "batch",
+        "job",
+        "cronjob"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Job cleanup-job completed 2/2",
+          "verificationScriptFile": "q5_s1_validate_job.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "CronJob hourly-backup schedule and history limit verified",
+          "verificationScriptFile": "q5_s2_validate_cronjob.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "namespace": "q06-quotas",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `q06-quotas` (Deployment `web-pdb` already exists with `2` replicas and label `app=web-pdb`):\n\n1. Create ResourceQuota `team-quota` limiting `requests.cpu: \"2\"` and `requests.memory: 2Gi`.\n2. Create LimitRange `team-limits` requiring container minimum `cpu: 50m` and `memory: 32Mi`.\n3. Create PodDisruptionBudget `web-pdb` with `minAvailable: 1` selecting `app: web-pdb`.",
+      "concepts": [
+        "resourcequota",
+        "limitrange",
+        "pdb"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "ResourceQuota team-quota configured",
+          "verificationScriptFile": "q6_s1_validate_quota.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "LimitRange team-limits configured",
+          "verificationScriptFile": "q6_s2_validate_limitrange.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "PodDisruptionBudget web-pdb configured",
+          "verificationScriptFile": "q6_s3_validate_pdb.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "namespace": "q07-affinity",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `q07-affinity`, one worker node is labeled `disktype-q07=ssd`.\n\nCreate a Deployment named `web-aff` (`2` replicas, image `nginx:1.27-alpine`, label `app: web-aff`) with:\n- `nodeAffinity` (`preferredDuringSchedulingIgnoredDuringExecution` with weight `100` matching `disktype-q07 In [ssd]`).\n- `podAntiAffinity` (`preferredDuringSchedulingIgnoredDuringExecution` with weight `100`, `topologyKey: kubernetes.io/hostname`, matching `app In [web-aff]`).",
+      "concepts": [
+        "scheduling",
+        "nodeaffinity",
+        "podantiaffinity"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "NodeAffinity and PodAntiAffinity configured on web-aff",
+          "verificationScriptFile": "q7_s1_validate_affinity.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Deployment web-aff has 2/2 ready replicas",
+          "verificationScriptFile": "q7_s2_validate_ready.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "namespace": "q08-cluster-rbac",
+      "machineHostname": "ckad9999",
+      "question": "Create cluster-scoped RBAC permissions for auditing nodes:\n\n1. Create ServiceAccount `audit-sa` in namespace `q08-cluster-rbac`.\n2. Create ClusterRole `q08-node-viewer` granting `get` and `list` on `nodes`.\n3. Create ClusterRoleBinding `q08-node-viewer-binding` binding `q08-node-viewer` to `audit-sa`.\n4. Verify with `kubectl auth can-i`.",
+      "concepts": [
+        "security",
+        "rbac",
+        "clusterrole",
+        "clusterrolebinding"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "SA, ClusterRole, and ClusterRoleBinding exist",
+          "verificationScriptFile": "q8_s1_validate_cluster_rbac.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Cluster RBAC auth can-i positive and negative checks pass",
+          "verificationScriptFile": "q8_s2_validate_auth.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "namespace": "q09-pv-retain",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `q09-pv-retain`:\n\n1. Create a PersistentVolume `q09-retain-pv`: `500Mi`, `ReadWriteOnce`, `persistentVolumeReclaimPolicy: Retain`, `storageClassName: q09-manual`, `hostPath: /mnt/data/q09-retain`.\n2. Create a PersistentVolumeClaim `q09-retain-pvc` requesting `500Mi`, `ReadWriteOnce`, `storageClassName: q09-manual` so it binds to `q09-retain-pv`.\n3. Create a Pod `retain-pod` (`busybox:1.36`, `sleep 3600`) mounting `q09-retain-pvc` at `/data`.",
+      "concepts": [
+        "storage",
+        "pv",
+        "pvc",
+        "retain"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Static PV q09-retain-pv created with Retain policy",
+          "verificationScriptFile": "q9_s1_validate_pv.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "PVC q09-retain-pvc bound to q09-retain-pv",
+          "verificationScriptFile": "q9_s2_validate_pvc.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Pod retain-pod Running with PVC mounted at /data",
+          "verificationScriptFile": "q9_s3_validate_pod.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "namespace": "q10-node-audit",
+      "machineHostname": "ckad9999",
+      "question": "Audit all cluster nodes and save their names and Ready status (using `kubectl get nodes` with `-o custom-columns` or `-o jsonpath`) to `/tmp/exam/nodes.txt`.\n\nEach line must include the node name and its Ready condition status (e.g., `Ready`).",
+      "concepts": [
+        "jsonpath",
+        "custom-columns",
+        "nodes",
+        "audit"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "/tmp/exam/nodes.txt exists and is non-empty",
+          "verificationScriptFile": "q10_s1_validate_file.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "All cluster nodes and Ready status present in /tmp/exam/nodes.txt",
+          "verificationScriptFile": "q10_s2_validate_nodes.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "namespace": "q11-multi-ingress",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `q11-multi-ingress`, Services `web-service:80` and `api-service:8080` already exist.\n\nCreate an `Ingress` named `app-ingress` with rules for host `apps.local`:\n- Path `/` (`pathType: Prefix`) -> `web-service:80`\n- Path `/api` (`pathType: Prefix`) -> `api-service:8080`",
+      "concepts": [
+        "networking",
+        "ingress",
+        "multi-path"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Ingress app-ingress defines / and /api Prefix paths",
+          "verificationScriptFile": "q11_s1_validate_paths.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Ingress backends route to web-service:80 and api-service:8080",
+          "verificationScriptFile": "q11_s2_validate_backends.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "namespace": "q12-gw-routing",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `q12-gw-routing`, Gateway `api-gateway` and Services `api-v1-svc:80` / `api-v2-svc:80` exist.\n\nCreate an `HTTPRoute` named `api-route` attached to `api-gateway` for hostname `api.local` with two rules:\n1. Requests with `PathPrefix /v1` **and** exact header `X-Canary: true` -> `api-v2-svc:80`.\n2. Requests with `PathPrefix /v1` -> `api-v1-svc:80`.",
+      "concepts": [
+        "networking",
+        "gateway-api",
+        "httproute",
+        "header-routing"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "HTTPRoute api-route attached to api-gateway for api.local",
+          "verificationScriptFile": "q12_s1_validate_route_parent.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Header X-Canary=true routes to api-v2-svc and default to api-v1-svc",
+          "verificationScriptFile": "q12_s2_validate_header_path.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "namespace": "q13-zero-trust",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `q13-zero-trust`, Pods `frontend` (`role=frontend`) and `backend` (`role=backend`) exist.\n\nImplement zero-trust NetworkPolicies in `q13-zero-trust`:\n1. `default-deny-all`: selects all pods (`{}`), `policyTypes: [Ingress, Egress]`, allowing nothing.\n2. `allow-dns-egress`: allows all pods egress to namespace `kube-system` (`kubernetes.io/metadata.name: kube-system`) + pods `k8s-app: kube-dns` on `UDP` and `TCP` port `53`.\n3. `allow-frontend-backend`: allows `Ingress` to `role=backend` only from `role=frontend` on `TCP` port `80`.",
+      "concepts": [
+        "networking",
+        "networkpolicy",
+        "zero-trust",
+        "coredns"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "default-deny-all blocks all Ingress and Egress",
+          "verificationScriptFile": "q13_s1_validate_default_deny.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "CoreDNS egress (53) and frontend->backend ingress (80) verified",
+          "verificationScriptFile": "q13_s2_validate_dns_ingress.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "namespace": "q14-probes-oom",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `q14-probes-oom`, Deployment `buggy-web` is crashing and failing readiness/liveness checks.\n\nDiagnose and fix `buggy-web`:\n1. Increase memory limit from `6Mi` to at least `64Mi` (avoid OOMKilled).\n2. Fix both `readinessProbe` and `livenessProbe` to check path `/` on port `80` (matching nginx).\n3. Confirm `buggy-web` reaches `1/1` Ready.",
+      "concepts": [
+        "troubleshooting",
+        "oomkilled",
+        "probes",
+        "liveness",
+        "readiness"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Memory limit raised and probe ports fixed to 80",
+          "verificationScriptFile": "q14_s1_validate_memory_probes.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Deployment buggy-web is 1/1 Ready",
+          "verificationScriptFile": "q14_s2_validate_ready.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "namespace": "q15-svc-debug",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `q15-svc-debug`, Service `catalog-svc` has empty EndpointSlices even though Deployment `catalog` has `2` Running replicas.\n\nWithout modifying Deployment `catalog`, fix Service `catalog-svc` selector and `targetPort` so traffic routes properly and EndpointSlices show `2` ready addresses.",
+      "concepts": [
+        "troubleshooting",
+        "service",
+        "endpointslices",
+        "selector"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Service selector and targetPort match catalog pods",
+          "verificationScriptFile": "q15_s1_validate_svc_spec.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "EndpointSlices contain >=2 ready addresses",
+          "verificationScriptFile": "q15_s2_validate_endpoints.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "namespace": "q16-multicontainer-debug",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `q16-multicontainer-debug`, Pod `log-processor` has two containers (`writer` and `reader`) sharing `emptyDir` volume `shared-logs`, but `reader` never prints `'log-entry-ok'`.\n\nFix `log-processor` (recreate the Pod if needed) so both containers mount `shared-logs` at `/var/log/app` and `reader` tails `/var/log/app/events.log`.",
+      "concepts": [
+        "troubleshooting",
+        "multi-container",
+        "emptydir",
+        "logs"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Both containers share /var/log/app and reader tails events.log",
+          "verificationScriptFile": "q16_s1_validate_mount.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Reader container logs contain log-entry-ok",
+          "verificationScriptFile": "q16_s2_validate_logs.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    }
+  ]
+}

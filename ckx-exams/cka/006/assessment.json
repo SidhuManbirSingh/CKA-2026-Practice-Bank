@@ -1,0 +1,290 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "d01-pvc",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `d01-pvc`:\n\n1. Create a `PersistentVolumeClaim` named `app-data` using:\n   - `storageClassName: local-path`\n   - Access mode: `ReadWriteOnce`\n   - Storage request: `1Gi`\n2. Create a Pod named `app-pod` using image `nginx:1.27-alpine` that mounts `app-data` at `/usr/share/nginx/html`.\n3. Verify the PVC is `Bound` and the Pod is `Running`.",
+      "concepts": ["storage", "pvc", "dynamic-provisioning"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "PVC app-data exists with local-path, RWO, 1Gi and is Bound",
+          "verificationScriptFile": "q1_s1_validate_pvc.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Pod app-pod exists using nginx:1.27-alpine and is Running",
+          "verificationScriptFile": "q1_s2_validate_pod.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Pod mounts app-data at /usr/share/nginx/html",
+          "verificationScriptFile": "q1_s3_validate_mount.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "d02-pv-retain",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `d02-pv-retain`:\n\n1. Create a cluster-scoped `PersistentVolume` named `manual-pv`:\n   - Capacity: `500Mi`\n   - Access mode: `ReadWriteOnce`\n   - Reclaim policy: `Retain`\n   - `storageClassName: manual`\n   - `hostPath.path: /mnt/d02-data`\n2. Create a `PersistentVolumeClaim` named `manual-pvc` in `d02-pv-retain` (`500Mi`, `ReadWriteOnce`, `storageClassName: manual`) bound to `manual-pv`.\n3. Create a Pod named `manual-pod` (`busybox:1.36`, command `sleep 3600`) mounting `manual-pvc` at `/data`.",
+      "concepts": ["storage", "pv", "pvc", "retain"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "PV manual-pv exists with 500Mi, RWO, Retain, manual, /mnt/d02-data",
+          "verificationScriptFile": "q2_s1_validate_pv.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "PVC manual-pvc is Bound to manual-pv",
+          "verificationScriptFile": "q2_s2_validate_pvc_bound.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Pod manual-pod is Running and mounts manual-pvc at /data",
+          "verificationScriptFile": "q2_s3_validate_pod_mount.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "d03-sc",
+      "machineHostname": "ckad9999",
+      "question": "Configure delayed dynamic storage binding:\n\n1. Create a `StorageClass` named `delayed-local` with:\n   - `provisioner: rancher.io/local-path`\n   - `volumeBindingMode: WaitForFirstConsumer`\n   - `reclaimPolicy: Retain`\n   - Do **not** set it as the default StorageClass.\n2. Create a `PersistentVolumeClaim` named `delayed-pvc` in namespace `d03-sc` using `storageClassName: delayed-local`, `ReadWriteOnce`, and `256Mi`.",
+      "concepts": ["storage", "storageclass", "waitforfirstconsumer"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "StorageClass delayed-local has correct provisioner, binding mode, reclaimPolicy and is not default",
+          "verificationScriptFile": "q3_s1_validate_sc.sh",
+          "expectedOutput": "0",
+          "weightage": 5
+        },
+        {
+          "id": "2",
+          "description": "PVC delayed-pvc exists with delayed-local, RWO, 256Mi",
+          "verificationScriptFile": "q3_s2_validate_pvc.sh",
+          "expectedOutput": "0",
+          "weightage": 5
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "namespace": "d04-sts",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `d04-sts`:\n\n1. Create a headless Service named `cache-svc` (`clusterIP: None`, selector `app=cache`, port `6379`).\n2. Create a `StatefulSet` named `cache`:\n   - `serviceName: cache-svc`\n   - `replicas: 2`\n   - Selector/template label: `app=cache`\n   - Container image: `nginx:1.27-alpine`, `containerPort: 80`\n   - `volumeClaimTemplates`: claim name `data`, `storageClassName: local-path`, `ReadWriteOnce`, `256Mi`, mounted at `/data`",
+      "concepts": ["statefulset", "headless-service", "storage"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Headless Service cache-svc exists with clusterIP None and port 6379",
+          "verificationScriptFile": "q4_s1_validate_headless_svc.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "StatefulSet cache exists with 2 ready replicas and serviceName cache-svc",
+          "verificationScriptFile": "q4_s2_validate_sts.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "3",
+          "description": "PVCs data-cache-0 and data-cache-1 are created and Bound",
+          "verificationScriptFile": "q4_s3_validate_pvcs.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "namespace": "d05-sidecar",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `d05-sidecar`, create a Pod named `log-pod` with a shared `emptyDir` volume named `shared-logs` mounted at `/var/log/app` in all three containers:\n\n1. Init container `init-setup` (`busybox:1.36`): runs `sh -c \"touch /var/log/app/app.log && echo initialized >> /var/log/app/app.log\"`\n2. Native sidecar (in `spec.initContainers`) named `log-reader` (`busybox:1.36`, `restartPolicy: Always`): runs `sh -c \"tail -F /var/log/app/app.log\"`\n3. Main container `app` (`busybox:1.36`): runs `sh -c \"while true; do echo running >> /var/log/app/app.log; sleep 5; done\"`",
+      "concepts": ["sidecar", "init-containers", "emptydir", "logging"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "init-setup initContainer exists and mounts shared-logs at /var/log/app",
+          "verificationScriptFile": "q5_s1_validate_init.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Native sidecar log-reader has restartPolicy Always and mounts shared-logs",
+          "verificationScriptFile": "q5_s2_validate_sidecar.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "3",
+          "description": "Pod log-pod is Running and log-reader logs contain initialized",
+          "verificationScriptFile": "q5_s3_validate_pod_running.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "namespace": "d06-resources",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `d06-resources`, Deployment `web-app` (`replicas: 2`) contains an init container `init-prep` (`busybox:1.36`) and a main container `web` (`nginx:1.27-alpine`), with no resource requests or limits set.\n\nUpdate Deployment `web-app` so that **both** `init-prep` and `web` have identical resources:\n- `requests`: `cpu: 50m`, `memory: 64Mi`\n- `limits`: `cpu: 100m`, `memory: 128Mi`\n\nEnsure both replicas are Ready after the rollout.",
+      "concepts": ["resources", "requests", "limits", "init-containers"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Main container web has correct CPU and memory requests and limits",
+          "verificationScriptFile": "q6_s1_validate_main_resources.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Init container init-prep matches main container resources exactly",
+          "verificationScriptFile": "q6_s2_validate_init_match.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Deployment web-app has 2 ready replicas",
+          "verificationScriptFile": "q6_s3_validate_ready.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "namespace": "d07-hpa",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `d07-hpa`, Deployment `api-server` (`nginx:1.27-alpine`, CPU request `50m`) is running.\n\nCreate an `autoscaling/v2` `HorizontalPodAutoscaler` named `api-hpa` in namespace `d07-hpa` with:\n- `scaleTargetRef`: `apps/v1` `Deployment` `api-server`\n- `minReplicas: 1`, `maxReplicas: 5`\n- CPU metric: `type: Resource`, `name: cpu`, `target.type: Utilization`, `averageUtilization: 50`\n- `behavior.scaleDown.stabilizationWindowSeconds: 30`",
+      "concepts": ["hpa", "autoscaling-v2", "workloads"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "HPA api-hpa targets Deployment api-server with min 1 and max 5",
+          "verificationScriptFile": "q7_s1_validate_hpa_target.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "HPA sets scaleDown stabilizationWindowSeconds to 30",
+          "verificationScriptFile": "q7_s2_validate_hpa_behavior.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "3",
+          "description": "HPA targets CPU averageUtilization of 50%",
+          "verificationScriptFile": "q7_s3_validate_hpa_metrics.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "namespace": "d08-priority",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `d08-priority`, Deployment `batch-worker` (`busybox:1.36`) is running without a `priorityClassName`. An existing user-defined PriorityClass `team-standard` (`value: 1000`) exists.\n\n1. Create a `PriorityClass` named `high-priority-drill` with a `value` exactly `1` less than `team-standard` (`999`), and `globalDefault: false`.\n2. Patch Deployment `batch-worker` in namespace `d08-priority` to use `priorityClassName: high-priority-drill`.",
+      "concepts": ["priorityclass", "scheduling", "patch"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "PriorityClass high-priority-drill exists with value 999 and globalDefault false",
+          "verificationScriptFile": "q8_s1_validate_priorityclass.sh",
+          "expectedOutput": "0",
+          "weightage": 5
+        },
+        {
+          "id": "2",
+          "description": "Deployment batch-worker uses priorityClassName high-priority-drill",
+          "verificationScriptFile": "q8_s2_validate_deployment_pc.sh",
+          "expectedOutput": "0",
+          "weightage": 5
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "namespace": "d09-taints",
+      "machineHostname": "ckad9999",
+      "question": "The target worker node name for this drill has been saved to `/tmp/exam/d09_target_node.txt`.\n\n1. Read the target node name from `/tmp/exam/d09_target_node.txt`.\n2. Label that node with `workload=dedicated`.\n3. Taint that node with `dedicated=true:NoSchedule`.\n4. Create a Pod named `dedicated-pod` in namespace `d09-taints` using `nginx:1.27-alpine` with:\n   - `nodeSelector`: `workload: dedicated`\n   - `tolerations`: `Equal` toleration for `dedicated=true:NoSchedule`",
+      "concepts": ["taints", "tolerations", "nodeselector", "scheduling"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Target node has label workload=dedicated and taint dedicated=true:NoSchedule",
+          "verificationScriptFile": "q9_s1_validate_node_taint_label.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Pod dedicated-pod specifies nodeSelector and matching toleration",
+          "verificationScriptFile": "q9_s2_validate_pod_spec.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Pod dedicated-pod is Running on the target node",
+          "verificationScriptFile": "q9_s3_validate_pod_scheduled.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "namespace": "d10-debug",
+      "machineHostname": "ckad9999",
+      "question": "Three broken Deployments exist in namespace `d10-debug`. Fix all three so every Deployment reaches `1/1` Ready:\n\n1. `crash-app` (`CrashLoopBackOff`): fails because `/etc/app/app.conf` does not exist. Create a ConfigMap `app-config` with key `app.conf=ready` and mount it at `/etc/app` in `crash-app`.\n2. `config-err-app` (`CreateContainerConfigError`): references missing Secret `api-secret` key `API_KEY`. Create Secret `api-secret` in `d10-debug` with key `API_KEY=drill-secret`.\n3. `oom-app` (low memory limit `4Mi`): update container memory limit to at least `64Mi` (and request to `32Mi`).",
+      "concepts": ["troubleshooting", "crashloopbackoff", "createcontainerconfigerror", "oomkilled"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "crash-app mounts app-config ConfigMap and is Ready",
+          "verificationScriptFile": "q10_s1_validate_crash_fix.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "api-secret exists and config-err-app is Ready",
+          "verificationScriptFile": "q10_s2_validate_config_err_fix.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "oom-app memory limit is at least 64Mi and is Ready",
+          "verificationScriptFile": "q10_s3_validate_oom_fix.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    }
+  ]
+}

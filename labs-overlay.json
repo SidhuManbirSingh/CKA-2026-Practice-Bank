@@ -1,0 +1,44 @@
+{
+  "labs": [
+    {
+      "id": "cka-003",
+      "assetPath": "assets/exams/cka/003",
+      "name": "CKA 2026 Real-Exam Mock #1 (16 Questions)",
+      "category": "CKA",
+      "description": "Timed 16-question CKA 2026 mock exam deduplicated from vj2201, sandeep-2026, and platformlab.",
+      "warmUpTimeInSeconds": 360,
+      "difficulty": "Hard",
+      "examDurationInMinutes": 120
+    },
+    {
+      "id": "cka-004",
+      "assetPath": "assets/exams/cka/004",
+      "name": "CKA 2026 Real-Exam Mock #2 (16 Questions)",
+      "category": "CKA",
+      "description": "Complementary 16-question CKA 2026 mock exam covering workloads, scheduling, RBAC, storage, networking, and troubleshooting.",
+      "warmUpTimeInSeconds": 360,
+      "difficulty": "Hard",
+      "examDurationInMinutes": 120
+    },
+    {
+      "id": "cka-005",
+      "assetPath": "assets/exams/cka/005",
+      "name": "CKA Drill Pack: Networking, Gateway API & Zero-Trust",
+      "category": "CKA",
+      "description": "10 focused hands-on drills covering Services, CoreDNS, Ingress, Gateway API, TLS, and NetworkPolicies.",
+      "warmUpTimeInSeconds": 300,
+      "difficulty": "Medium",
+      "examDurationInMinutes": 60
+    },
+    {
+      "id": "cka-006",
+      "assetPath": "assets/exams/cka/006",
+      "name": "CKA Drill Pack: Storage, Workloads & Troubleshooting",
+      "category": "CKA",
+      "description": "10 focused hands-on drills covering Storage, StatefulSets, Sidecars, HPA, PriorityClass, Taints, and Debugging.",
+      "warmUpTimeInSeconds": 300,
+      "difficulty": "Medium",
+      "examDurationInMinutes": 60
+    }
+  ]
+}

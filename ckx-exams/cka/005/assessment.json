@@ -1,0 +1,255 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "d01-nodeport",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `d01-nodeport`, a Deployment named `catalog` (`nginx:1.27-alpine`, 2 replicas, label `app=catalog`) already exists without a declared container port.\n\n1. Update Deployment `catalog` to declare a named container port `http` on `containerPort: 80` (`protocol: TCP`).\n2. Create a `ClusterIP` Service named `catalog-internal` selecting `app=catalog` exposing port `80` with `targetPort: http`.\n3. Create a `NodePort` Service named `catalog-nodeport` selecting `app=catalog` exposing port `80`, `targetPort: http`, and `nodePort: 30080`.",
+      "concepts": ["services", "nodeport", "named-port", "networking"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Deployment declares named container port http on 80/TCP",
+          "verificationScriptFile": "q1_s1_validate_deploy_port.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "ClusterIP Service catalog-internal is correctly configured",
+          "verificationScriptFile": "q1_s2_validate_clusterip.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "NodePort Service catalog-nodeport is correctly configured on 30080",
+          "verificationScriptFile": "q1_s3_validate_nodeport.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "d02-dns",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `d02-dns`, a Deployment named `api` and a `ClusterIP` Service named `api-svc` on port `80` are running.\n\n1. Verify that `api-svc` exists with active endpoints.\n2. Using a `busybox:1.36` Pod in namespace `d02-dns`, run `nslookup api-svc.d02-dns.svc.cluster.local` and save the complete output to `/tmp/exam/dns.txt`.",
+      "concepts": ["coredns", "dns", "service-discovery"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Service api-svc exists with ready endpoints",
+          "verificationScriptFile": "q2_s1_validate_service.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "/tmp/exam/dns.txt contains valid nslookup output for api-svc FQDN",
+          "verificationScriptFile": "q2_s2_validate_dns_file.sh",
+          "expectedOutput": "0",
+          "weightage": 6
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "d03-ingress",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `d03-ingress`, Deployment `echo-app` and Service `echo-svc` (port `8080`) already exist.\n\nCreate an `Ingress` named `echo-ingress` in namespace `d03-ingress` with:\n- `ingressClassName: nginx`\n- Host: `echo.example.org`\n- Path: `/echo` with `pathType: Prefix`\n- Backend service: `echo-svc` on port `8080`",
+      "concepts": ["ingress", "networking", "path-routing"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Ingress echo-ingress exists with class nginx and host echo.example.org",
+          "verificationScriptFile": "q3_s1_validate_ingress_host.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Ingress routes Prefix /echo to echo-svc:8080",
+          "verificationScriptFile": "q3_s2_validate_ingress_backend.sh",
+          "expectedOutput": "0",
+          "weightage": 6
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "namespace": "d04-ingress-tls",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `d04-ingress-tls`, Services `web-svc` (port `80`) and `api-svc` (port `8080`) are already running. A self-signed TLS certificate and key have been placed at `/tmp/exam/tls.crt` and `/tmp/exam/tls.key`.\n\n1. Create a TLS Secret named `portal-tls` in namespace `d04-ingress-tls` using `/tmp/exam/tls.crt` and `/tmp/exam/tls.key`.\n2. Create an `Ingress` named `portal-ingress` in namespace `d04-ingress-tls` with:\n   - `ingressClassName: nginx`\n   - TLS termination for host `portal.example.org` using secret `portal-tls`\n   - Rule for host `portal.example.org`:\n     - `/web` (`Prefix`) → `web-svc:80`\n     - `/api` (`Prefix`) → `api-svc:8080`",
+      "concepts": ["ingress", "tls", "secrets", "multi-path"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "TLS Secret portal-tls exists with type kubernetes.io/tls",
+          "verificationScriptFile": "q4_s1_validate_tls_secret.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Ingress portal-ingress configures TLS for portal.example.org",
+          "verificationScriptFile": "q4_s2_validate_ingress_tls.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Ingress routes /web to web-svc:80 and /api to api-svc:8080",
+          "verificationScriptFile": "q4_s3_validate_ingress_paths.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "namespace": "d05-gateway",
+      "machineHostname": "ckad9999",
+      "question": "Gateway API CRDs and `GatewayClass/nginx-class` are pre-installed in the cluster. In namespace `d05-gateway`, Deployment `web` and Service `web-svc` (port `80`) are running.\n\n1. Create a `Gateway` named `web-gateway` in namespace `d05-gateway`:\n   - `gatewayClassName: nginx-class`\n   - Listener named `http`, protocol `HTTP`, port `80`, hostname `app.example.org`\n2. Create an `HTTPRoute` named `web-route` in namespace `d05-gateway`:\n   - `parentRefs`: `web-gateway`\n   - `hostnames`: `[\"app.example.org\"]`\n   - Match `PathPrefix /` and forward to Service `web-svc` on port `80`",
+      "concepts": ["gateway-api", "gateway", "httproute", "networking"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Gateway web-gateway exists with HTTP listener on port 80",
+          "verificationScriptFile": "q5_s1_validate_gateway.sh",
+          "expectedOutput": "0",
+          "weightage": 5
+        },
+        {
+          "id": "2",
+          "description": "HTTPRoute web-route attaches to web-gateway and routes to web-svc:80",
+          "verificationScriptFile": "q5_s2_validate_httproute.sh",
+          "expectedOutput": "0",
+          "weightage": 5
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "namespace": "d06-gw-paths",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `d06-gw-paths`, a `Gateway` named `api-gateway` (HTTP port `80`) and backend Services `v1-svc:80` and `v2-svc:80` are pre-created.\n\nCreate an `HTTPRoute` named `api-route` in namespace `d06-gw-paths` attached to `api-gateway` with two routing rules:\n1. Match `PathPrefix /v1`, apply a `URLRewrite` filter with `path.type: ReplacePrefixMatch` and `replacePrefixMatch: /`, and forward to `v1-svc` port `80`.\n2. Match `PathPrefix /v2`, apply a `URLRewrite` filter with `path.type: ReplacePrefixMatch` and `replacePrefixMatch: /`, and forward to `v2-svc` port `80`.",
+      "concepts": ["gateway-api", "httproute", "url-rewrite", "path-routing"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "HTTPRoute api-route matches /v1 and /v2 to v1-svc and v2-svc",
+          "verificationScriptFile": "q6_s1_validate_httproute_paths.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Both rules apply URLRewrite ReplacePrefixMatch to /",
+          "verificationScriptFile": "q6_s2_validate_httproute_rewrite.sh",
+          "expectedOutput": "0",
+          "weightage": 6
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "namespace": "d07-deny",
+      "machineHostname": "ckad9999",
+      "question": "Implement Zero-Trust default-deny networking in namespace `d07-deny`.\n\nCreate a `NetworkPolicy` named `default-deny-all` in namespace `d07-deny` that:\n- Selects **all** Pods in the namespace (`podSelector: {}`)\n- Sets `policyTypes` to both `Ingress` and `Egress`\n- Defines no allow rules (denying all ingress and all egress traffic)",
+      "concepts": ["networkpolicy", "zero-trust", "security"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "NetworkPolicy default-deny-all selects all pods with Ingress and Egress policyTypes",
+          "verificationScriptFile": "q7_s1_validate_policy_selector.sh",
+          "expectedOutput": "0",
+          "weightage": 5
+        },
+        {
+          "id": "2",
+          "description": "Policy contains no ingress or egress allow rules",
+          "verificationScriptFile": "q7_s2_validate_deny_all.sh",
+          "expectedOutput": "0",
+          "weightage": 5
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "namespace": "d08-netpol-and",
+      "machineHostname": "ckad9999",
+      "question": "Three namespaces are set up:\n- `d08-netpol-and`: backend Pod `api` (`app=api`) and Service `api-svc:8080`\n- `d08-client` (label `role=trusted`): Pod `client` (`tier=frontend`)\n- `d08-untrusted` (no `role=trusted` label): Pod `intruder` (`tier=frontend`)\n\nCreate a `NetworkPolicy` named `allow-trusted-frontend` in namespace `d08-netpol-and` that:\n- Selects Pods with label `app=api`\n- Sets `policyTypes: [Ingress]`\n- Allows TCP port `8080` **only** from Pods that match **BOTH** `namespaceSelector` `role: trusted` **AND** `podSelector` `tier: frontend` (single `from` rule — logical AND, not OR).",
+      "concepts": ["networkpolicy", "ingress", "namespace-selector", "zero-trust"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "NetworkPolicy targets app=api with policyTypes Ingress and TCP port 8080",
+          "verificationScriptFile": "q8_s1_validate_netpol_target.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Single ingress from peer combines namespaceSelector role=trusted AND podSelector tier=frontend",
+          "verificationScriptFile": "q8_s2_validate_netpol_and.sh",
+          "expectedOutput": "0",
+          "weightage": 6
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "namespace": "d09-netpol-dns",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `d09-netpol-dns`, a Pod named `worker` (`app=worker`) is running.\n\nCreate a `NetworkPolicy` named `allow-dns-egress` in namespace `d09-netpol-dns` that:\n- Selects Pods with label `app=worker`\n- Sets `policyTypes: [Egress]`\n- Allows egress **only** to Pods matching `k8s-app: kube-dns` in namespace `kubernetes.io/metadata.name: kube-system` (combined AND selector in a single `to` peer)\n- Allows both `UDP` port `53` and `TCP` port `53`",
+      "concepts": ["networkpolicy", "egress", "coredns", "zero-trust"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "NetworkPolicy targets app=worker with policyTypes Egress",
+          "verificationScriptFile": "q9_s1_validate_netpol_dns_target.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Egress rule allows UDP/53 and TCP/53 to kube-system kube-dns pods",
+          "verificationScriptFile": "q9_s2_validate_netpol_dns_rules.sh",
+          "expectedOutput": "0",
+          "weightage": 6
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "namespace": "d10-svc-fix",
+      "machineHostname": "ckad9999",
+      "question": "In namespace `d10-svc-fix`, Deployment `payments` (`nginx:1.27-alpine`, 2 replicas, label `app=payments`, containerPort `80`) is running, but Service `payments-svc` has no endpoints and routes to the wrong port.\n\nWithout modifying Deployment `payments`, fix Service `payments-svc` so that:\n1. Its selector matches the `payments` Pods (`app=payments`).\n2. Its `targetPort` matches the container port (`80`).\n3. `payments-svc` has 2 ready endpoint addresses.",
+      "concepts": ["troubleshooting", "services", "endpoints", "selector"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Service payments-svc selector matches app=payments",
+          "verificationScriptFile": "q10_s1_validate_selector.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Service payments-svc targetPort is 80",
+          "verificationScriptFile": "q10_s2_validate_targetport.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Service payments-svc has 2 ready endpoints",
+          "verificationScriptFile": "q10_s3_validate_endpoints.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    }
+  ]
+}
