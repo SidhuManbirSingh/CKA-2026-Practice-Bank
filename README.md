@@ -8,12 +8,15 @@ A unified, deduplicated CKA 2026 exam practice bank built from:
 
 ## Included Custom Auto-Graded CK-X Exams (`ckx-exams/cka/`)
 
-| Lab ID | Title | Questions | Duration | Total Marks |
+| Lab ID | Display Name in CK-X | Questions | Duration | Total Marks |
 | :--- | :--- | :---: | :---: | :---: |
-| `cka-003` | **CKA 2026 Real-Exam Mock #1** (deduplicated real-exam scenarios) | 16 | 120 min | 100 |
-| `cka-004` | **CKA 2026 Real-Exam Mock #2** (complementary CKA 2026 scenarios) | 16 | 120 min | 100 |
-| `cka-005` | **CKA Drill Pack: Networking, Gateway API & Zero-Trust** | 10 | 60 min | 100 |
-| `cka-006` | **CKA Drill Pack: Storage, Workloads & Troubleshooting** | 10 | 60 min | 100 |
+| `cka-003` | **`cka-003 \| CKA-2026-Practice-Bank-1 (16 Qs)`** | 16 | 120 min | 100 |
+| `cka-004` | **`cka-004 \| CKA-2026-Practice-Bank-2 (16 Qs)`** | 16 | 120 min | 100 |
+| `cka-005` | **`cka-005 \| CKA-2026-Drill-Networking (10 Qs)`** | 10 | 60 min | 100 |
+| `cka-006` | **`cka-006 \| CKA-2026-Drill-Storage-Workloads (10 Qs)`** | 10 | 60 min | 100 |
+
+## Single-Question Practice (`CKA-Individual` — 52 Standalone Labs)
+Run `python scripts\build-individual-labs.py` after installing the exams into CK-X to generate all **52** individual auto-graded labs (`cka-003-q01`..`cka-006-q10`, 15 min each) under **Certification Type → CKA Individual Questions** with live search filtering (`cka-004 Q15`, `gateway`, `rbac`, etc.).
 
 ## Target Score Strategy (Passing = 66%)
 - **Real CKA exam:** ~16 questions, 120 minutes, **66%** required to pass.
